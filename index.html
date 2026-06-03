@@ -1,0 +1,488 @@
+
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Chem-Analyzer</title>
+    <style>
+        /* Цветова палитра и променливи - Glassmorphism & Neon */
+        :root {
+            --bg-main: #050505;
+            --bg-gradient: radial-gradient(circle at top right, #1a1a2e, #050505 50%);
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent: #6366f1; /* Индиго/Виолетово за по-елегантен вид */
+            --accent-glow: rgba(99, 102, 241, 0.4);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --easing: cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background: var(--bg-main);
+            background-image: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* --- Главен Контейнер --- */
+        .app-container {
+            width: 100%;
+            max-width: 850px;
+            padding: 2rem 1.5rem;
+            margin-top: 15vh;
+            transition: margin-top 0.8s var(--easing);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .app-container.active {
+            margin-top: 4vh;
+        }
+
+        /* --- Хедър и Описание --- */
+        .header-section {
+            text-align: center;
+            margin-bottom: 2rem;
+            width: 100%;
+        }
+
+        .title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #fff, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            max-width: 500px;
+            margin: 0 auto 1rem auto;
+            line-height: 1.5;
+        }
+
+        /* --- Търсачка и Бързи тагове --- */
+        .search-wrapper {
+            width: 100%;
+            max-width: 600px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            font-size: 1.1rem;
+            color: var(--text-main);
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(5px);
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .quick-tags {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tag:hover {
+            color: #fff;
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* --- Зареждане (Skeleton Loader) --- */
+        .loader-wrapper {
+            display: none;
+            width: 100%;
+            margin-top: 3rem;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, #111 25%, #222 50%, #111 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+            border-radius: 12px;
+        }
+
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* --- Табло с резултати --- */
+        .dashboard {
+            display: none;
+            width: 100%;
+            margin-top: 3rem;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Горен ред: Снимка и Статистики */
+        .top-section {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 600px) {
+            .top-section {
+                grid-template-columns: 1fr 1.5fr;
+            }
+        }
+
+        .image-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            min-height: 200px;
+        }
+
+        .image-card img {
+            max-width: 100%;
+            max-height: 180px;
+            object-fit: contain;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 1.25rem;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        /* Долен ред: Центрирани елементи за описание и IUPAC */
+        .bottom-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center; /* Центриране на елементите вместо разпъване на 100% */
+            gap: 1rem;
+            width: 100%;
+        }
+
+        .centered-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            max-width: 600px; /* Ограничаване на ширината за по-добър фокус */
+            width: 100%;
+        }
+
+        .description-text {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+
+        /* --- Анимации за появяване --- */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .fade-up.animate {
+            animation: slideUpFade 0.6s var(--easing) forwards;
+        }
+
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+
+        @keyframes slideUpFade {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .error-msg {
+            display: none;
+            color: #ef4444;
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            background: rgba(239, 68, 68, 0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <main class="app-container" id="appContainer">
+        
+        <div class="header-section">
+            <h1 class="title">Molecule Explorer</h1>
+            <p class="subtitle">Въведете химично вещество на английски, за да извлечете данни и структурна формула.</p>
+        </div>
+
+        <div class="search-wrapper">
+            <input type="text" id="searchInput" class="search-input" placeholder="Търсене (напр. Serotonin, Dopamine)..." autocomplete="off" spellcheck="false">
+            <div class="quick-tags">
+                <span class="tag" onclick="searchTag('Caffeine')">Caffeine</span>
+                <span class="tag" onclick="searchTag('Melatonin')">Melatonin</span>
+                <span class="tag" onclick="searchTag('Glucose')">Glucose</span>
+                <span class="tag" onclick="searchTag('Aspirin')">Aspirin</span>
+            </div>
+            <div class="error-msg" id="errorMsg">Не е намерено такова вещество. Опитайте отново.</div>
+        </div>
+
+        <!-- Skeleton Loader -->
+        <div class="loader-wrapper" id="loader">
+            <div class="top-section">
+                <div class="skeleton" style="height: 200px;"></div>
+                <div class="stats-grid">
+                    <div class="skeleton" style="height: 90px;"></div>
+                    <div class="skeleton" style="height: 90px;"></div>
+                    <div class="skeleton" style="height: 90px;"></div>
+                    <div class="skeleton" style="height: 90px;"></div>
+                </div>
+            </div>
+            <div class="bottom-section">
+                <div class="skeleton" style="height: 100px; max-width: 600px; width: 100%;"></div>
+            </div>
+        </div>
+
+        <!-- Резултати -->
+        <div class="dashboard" id="dashboard">
+            
+            <div class="top-section">
+                <div class="image-card fade-up delay-1" id="anim-img">
+                    <img src="" id="resImage" alt="Structure">
+                </div>
+
+                <div class="stats-grid fade-up delay-2" id="anim-stats">
+                    <div class="glass-card">
+                        <span class="stat-label">Формула</span>
+                        <span class="stat-value" id="resFormula">-</span>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <span class="stat-label">Моларна Маса</span>
+                        <span class="stat-value" id="resWeight">-</span>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <span class="stat-label">Брой Атоми</span>
+                        <span class="stat-value" id="resAtoms">-</span>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <span class="stat-label">Заряд</span>
+                        <span class="stat-value" id="resCharge">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Центриран долен ред (Не заема 100% ширина) -->
+            <div class="bottom-section fade-up delay-3" id="anim-bottom">
+                <div class="centered-card">
+                    <span class="stat-label">Официално Име (IUPAC)</span>
+                    <span class="stat-value" id="resIupac" style="font-size: 1rem;">-</span>
+                </div>
+                
+                <div class="centered-card" id="descCard" style="display: none;">
+                    <span class="stat-label">Кратко Описание</span>
+                    <div class="description-text" id="resDesc"></div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        const appContainer = document.getElementById('appContainer');
+        const searchInput = document.getElementById('searchInput');
+        const loader = document.getElementById('loader');
+        const dashboard = document.getElementById('dashboard');
+        const errorMsg = document.getElementById('errorMsg');
+
+        // Елементи с данни
+        const resImage = document.getElementById('resImage');
+        const resFormula = document.getElementById('resFormula');
+        const resWeight = document.getElementById('resWeight');
+        const resAtoms = document.getElementById('resAtoms');
+        const resCharge = document.getElementById('resCharge');
+        const resIupac = document.getElementById('resIupac');
+        const resDesc = document.getElementById('resDesc');
+        const descCard = document.getElementById('descCard');
+
+        // Анимационни елементи
+        const animEls = [
+            document.getElementById('anim-img'),
+            document.getElementById('anim-stats'),
+            document.getElementById('anim-bottom')
+        ];
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') performScan(searchInput.value);
+        });
+
+        window.searchTag = function(term) {
+            searchInput.value = term;
+            performScan(term);
+        }
+
+        // Проста функция за преброяване на атомите чрез Regex
+        function countAtoms(formula) {
+            if (!formula) return '-';
+            const matches = formula.match(/[A-Z][a-z]*\d*/g);
+            if (!matches) return '-';
+            let total = 0;
+            matches.forEach(match => {
+                const num = match.match(/\d+/);
+                total += num ? parseInt(num[0]) : 1;
+            });
+            return total;
+        }
+
+        function resetState() {
+            errorMsg.style.display = 'none';
+            dashboard.style.display = 'none';
+            animEls.forEach(el => el.classList.remove('animate'));
+        }
+
+        async function performScan(query) {
+            query = query.trim();
+            if (!query) return;
+
+            resetState();
+            appContainer.classList.add('active');
+            
+            setTimeout(() => {
+                loader.style.display = 'flex';
+            }, 300);
+
+            try {
+                // 1. Извличане на основни свойства
+                const propsUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(query)}/property/MolecularFormula,MolecularWeight,IUPACName,Charge/JSON`;
+                const response = await fetch(propsUrl);
+                
+                if (!response.ok) throw new Error('Not found');
+                const data = await response.json();
+                const props = data.PropertyTable.Properties[0];
+
+                // 2. Опит за извличане на описание (не всяко вещество има)
+                let description = '';
+                try {
+                    const descUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(query)}/description/JSON`;
+                    const descRes = await fetch(descUrl);
+                    if (descRes.ok) {
+                        const descData = await descRes.json();
+                        // Взимаме първото налично описание
+                        if (descData.InformationList && descData.InformationList.Information) {
+                            const info = descData.InformationList.Information.find(i => i.Description);
+                            if (info) description = info.Description;
+                        }
+                    }
+                } catch(e) { /* Игнорираме, ако няма описание */ }
+
+                // Попълване
+                resFormula.innerText = props.MolecularFormula || '-';
+                resWeight.innerText = props.MolecularWeight ? props.MolecularWeight + ' g/mol' : '-';
+                resCharge.innerText = props.Charge !== undefined ? props.Charge : '-';
+                resAtoms.innerText = countAtoms(props.MolecularFormula);
+                resIupac.innerText = props.IUPACName || 'Няма данни';
+                
+                if (description) {
+                    resDesc.innerText = description;
+                    descCard.style.display = 'block';
+                } else {
+                    descCard.style.display = 'none';
+                }
+
+                resImage.src = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(query)}/PNG`;
+
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                    dashboard.style.display = 'flex';
+                    void dashboard.offsetWidth; // Reflow
+                    animEls.forEach(el => el.classList.add('animate'));
+                }, 800); // Симулиране на леко забавяне за красив skeleton ефект
+
+            } catch (err) {
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                    errorMsg.style.display = 'block';
+                }, 500);
+            }
+        }
+    </script>
+</body>
+</html>
